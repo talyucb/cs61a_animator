@@ -35,8 +35,82 @@ pub const video_url = ""
 /// Set to True if you would like your video included in the course gallery.
 pub const include_video_in_gallery = False
 
-const default_code =
-  "fn draw(shape_slider: Int) -> List(Path) {\n  [Path(Line(Point(0, 0), Point(100, 100)), 0, 10, 2)]\n}\n"
+const default_code = "// Loop conductor.
+//   up/down     = melody pitch (the whole 8-note pattern moves up or down the scale)
+//   left/right  = bass note (each step to the right is a new root, low on the left)
+// An 8-step pattern loops at a steady tempo, with the bass on every other step.
+fn drawdyn(shape_slider: Int, mouse_x: Int, mouse_y: Int) -> List(Path) {
+  let melody_step = { 500 - mouse_y } / 125
+  let bass_step = { mouse_x + 500 } / 125
+  list.flatten([
+    guides(mouse_x, mouse_y),
+    pattern_shape(mouse_x, mouse_y, 0),
+    beats(0, 160, melody_step, bass_step),
+  ])
+}
+
+// C major pentatonic across three octaves.
+fn nth(xs: List(Int), i: Int) -> Int {
+  case xs {
+    [] -> 60
+    [x, ..rest] ->
+      case i <= 0 {
+        True -> x
+        False -> nth(rest, i - 1)
+      }
+  }
+}
+
+fn scale(i: Int) -> Int {
+  nth([48, 50, 52, 55, 57, 60, 62, 64, 67, 69, 72, 74, 76, 79, 81, 84], i)
+}
+
+// The looping pattern, in steps up the scale from the melody's starting note.
+fn pattern(i: Int) -> Int {
+  nth([0, 2, 4, 2, 5, 4, 2, 1], i % 8)
+}
+
+// A crosshair through the cursor: a blue line across for the melody, an orange
+// line up and down for the bass.
+fn guides(mx: Int, my: Int) -> List(Path) {
+  [
+    set_color(70, 140, 255),
+    Path(Line(Point(-480, my), Point(480, my)), 0, 0, 1),
+    set_color(255, 150, 60),
+    Path(Line(Point(mx, -480), Point(mx, 480)), 0, 0, 1),
+  ]
+}
+
+// The pattern's shape drawn as a little melody line next to the cursor.
+fn pattern_shape(mx: Int, my: Int, i: Int) -> List(Path) {
+  case i == 7 {
+    True -> []
+    False -> {
+      let a = Point(mx + 20 + i * 18, my - pattern(i) * 12)
+      let b = Point(mx + 38 + i * 18, my - pattern(i + 1) * 12)
+      [set_color(160, 210, 255), Path(Line(a, b), 0, 0, 3), ..pattern_shape(mx, my, i + 1)]
+    }
+  }
+}
+
+// 160 steps of 3 tenths of a second (about 48 seconds, 20 loops). Moving the mouse
+// re-runs this and changes only the steps still to come, so the loop retunes
+// itself as you move.
+fn beats(k: Int, n: Int, melody_step: Int, bass_step: Int) -> List(Path) {
+  case k == n {
+    True -> []
+    False -> {
+      let t = k * 3
+      let melody = [set_instrument(0), play_note(scale(melody_step + 5 + pattern(k)), t, 3)]
+      let bass = case k % 2 == 0 {
+        True -> [set_instrument(3), play_note(scale(bass_step) - 12, t, 6)]
+        False -> []
+      }
+      list.flatten([melody, bass, beats(k + 1, n, melody_step, bass_step)])
+    }
+  }
+}
+"
 
 // ── Model ──────────────────────────────────────────────────────────────────────
 

@@ -184,7 +184,7 @@ export const Msg$ToggleCode$const = new ToggleCode();
 export const Msg$ToggleCode = () => Msg$ToggleCode$const;
 export const Msg$isToggleCode = (value) => value instanceof ToggleCode;
 
-const default_code = "fn draw(shape_slider: Int) -> List(Path) {\n  [Path(Line(Point(0, 0), Point(100, 100)), 0, 10, 2)]\n}\n";
+const default_code = "// Loop conductor.\n//   up/down     = melody pitch (the whole 8-note pattern moves up or down the scale)\n//   left/right  = bass note (each step to the right is a new root, low on the left)\n// An 8-step pattern loops at a steady tempo, with the bass on every other step.\nfn drawdyn(shape_slider: Int, mouse_x: Int, mouse_y: Int) -> List(Path) {\n  let melody_step = { 500 - mouse_y } / 125\n  let bass_step = { mouse_x + 500 } / 125\n  list.flatten([\n    guides(mouse_x, mouse_y),\n    pattern_shape(mouse_x, mouse_y, 0),\n    beats(0, 160, melody_step, bass_step),\n  ])\n}\n\n// C major pentatonic across three octaves.\nfn nth(xs: List(Int), i: Int) -> Int {\n  case xs {\n    [] -> 60\n    [x, ..rest] ->\n      case i <= 0 {\n        True -> x\n        False -> nth(rest, i - 1)\n      }\n  }\n}\n\nfn scale(i: Int) -> Int {\n  nth([48, 50, 52, 55, 57, 60, 62, 64, 67, 69, 72, 74, 76, 79, 81, 84], i)\n}\n\n// The looping pattern, in steps up the scale from the melody's starting note.\nfn pattern(i: Int) -> Int {\n  nth([0, 2, 4, 2, 5, 4, 2, 1], i % 8)\n}\n\n// A crosshair through the cursor: a blue line across for the melody, an orange\n// line up and down for the bass.\nfn guides(mx: Int, my: Int) -> List(Path) {\n  [\n    set_color(70, 140, 255),\n    Path(Line(Point(-480, my), Point(480, my)), 0, 0, 1),\n    set_color(255, 150, 60),\n    Path(Line(Point(mx, -480), Point(mx, 480)), 0, 0, 1),\n  ]\n}\n\n// The pattern's shape drawn as a little melody line next to the cursor.\nfn pattern_shape(mx: Int, my: Int, i: Int) -> List(Path) {\n  case i == 7 {\n    True -> []\n    False -> {\n      let a = Point(mx + 20 + i * 18, my - pattern(i) * 12)\n      let b = Point(mx + 38 + i * 18, my - pattern(i + 1) * 12)\n      [set_color(160, 210, 255), Path(Line(a, b), 0, 0, 3), ..pattern_shape(mx, my, i + 1)]\n    }\n  }\n}\n\n// 160 steps of 3 tenths of a second (about 48 seconds, 20 loops). Moving the mouse\n// re-runs this and changes only the steps still to come, so the loop retunes\n// itself as you move.\nfn beats(k: Int, n: Int, melody_step: Int, bass_step: Int) -> List(Path) {\n  case k == n {\n    True -> []\n    False -> {\n      let t = k * 3\n      let melody = [set_instrument(0), play_note(scale(melody_step + 5 + pattern(k)), t, 3)]\n      let bass = case k % 2 == 0 {\n        True -> [set_instrument(3), play_note(scale(bass_step) - 12, t, 6)]\n        False -> []\n      }\n      list.flatten([melody, bass, beats(k + 1, n, melody_step, bass_step)])\n    }\n  }\n}\n";
 
 /**
  * Your app's public address, once you've deployed it in Problem 13, such as
@@ -1029,15 +1029,15 @@ export function main() {
       "let_assert",
       FILEPATH,
       "app",
-      481,
+      555,
       "main",
       "Pattern match failed, no pattern matched the value.",
       {
         value: $,
-        start: 14735,
-        end: 14784,
-        pattern_start: 14746,
-        pattern_end: 14751
+        start: 17062,
+        end: 17111,
+        pattern_start: 17073,
+        pattern_end: 17078
       }
     )
   }
