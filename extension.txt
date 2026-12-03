@@ -1,0 +1,48 @@
+Extension: Sound and Interactive Input
+
+This extension adds two features to the Animator: drawings that play music in
+time with their animation, and drawings that react to the mouse.
+
+1. Notes
+
+A new built-in, play_note(pitch, start, duration), returns a note marker that
+can be placed anywhere in the list that draw returns, like set_color. pitch is
+a MIDI note number (60 is middle C, 69 is A440), and start and duration are
+in tenths of a second, the same units as a Path's start and end times. Each
+note plays when the animation clock passes its start time, so notes stay
+synchronized with the lines being drawn. For example, a recursive drawing can
+play a rising note as each level of a fractal appears.
+
+A second built-in, set_instrument(n), is also a marker. Every note after it
+uses that instrument's waveform (0 = sine, 1 = square, 2 = sawtooth,
+3 = triangle) until the next set_instrument.
+
+Playback follows the existing controls. The speed slider speeds up or slows
+down the music (notes play only while time runs forward). The Reset button
+starts the music over with the drawing. A mute button in the top bar turns the
+sound off and on. Notes are synthesized with the browser's Web Audio API, so no
+sound files are needed. Very short notes get a brief fade in and out so they
+don't click, and a drawing can make at most a fixed number of notes (like the
+path limit) so it can't overload the audio system.
+
+2. Interactive drawings with drawdyn
+
+A user may define a second function,
+
+  fn drawdyn(shape_slider: Int, mouse_x: Int, mouse_y: Int) -> List(Path)
+
+When the program defines drawdyn, the app uses it instead of draw. It calls
+drawdyn with the mouse's position over the canvas, in the same world
+coordinates as Points (from -500 to 500 across the canvas, with (0, 0) at its
+center and positive y toward the bottom). It calls drawdyn again whenever the mouse moves, at most once per
+animation frame, so a drawing can follow the cursor, aim toward it, or grow
+toward it. When the mouse leaves the canvas, drawdyn keeps the last position,
+and before the mouse first enters, the position is (0, 0).
+
+Moving the mouse redraws without resetting the clock, so a finished drawing
+stays complete while it changes shape. Notes that the clock has already passed
+are not replayed when drawdyn re-runs, so moving the mouse doesn't retrigger
+sound. Errors from drawdyn, including step-limit errors, are shown in the same
+red error box as errors from draw.
+
+Programs that define only draw behave exactly as before.
