@@ -195,7 +195,7 @@ export const public_url = "";
 /**
  * Set to True if you would like your app's URL included in the course gallery.
  */
-export const include_app_in_gallery = false;
+export const include_app_in_gallery = true;
 
 /**
  * A link to your video from Problem 14, which anyone with the link can watch.
@@ -1034,10 +1034,10 @@ export function main() {
       "Pattern match failed, no pattern matched the value.",
       {
         value: $,
-        start: 14736,
-        end: 14785,
-        pattern_start: 14747,
-        pattern_end: 14752
+        start: 14735,
+        end: 14784,
+        pattern_start: 14746,
+        pattern_end: 14751
       }
     )
   }
