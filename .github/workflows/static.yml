@@ -33,6 +33,11 @@ jobs:
         uses: actions/checkout@v4
       - name: Setup Pages
         uses: actions/configure-pages@v5
+      - name: Debug static folder
+        run: |
+          ls -la static
+          find static -xtype l -print
+          tar -cf /dev/null --dereference --hard-dereference -C static .
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
